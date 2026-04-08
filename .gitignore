@@ -1,0 +1,16 @@
+Data/LHEF/DRToM
+Data/TrainingData/DRToM
+
+Model1/logs/
+Model1/results/_100000_Batch/
+Model1/results/_100000_NonBatch/
+Model1/test.ipynb
+Model1/configs.jsonl
+
+__pycache__/
+*.pyc
+*.pkl
+*.pt
+*.pth
+*.ipynb_checkpoints/
+.env
