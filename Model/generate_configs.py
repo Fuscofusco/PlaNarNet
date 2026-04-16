@@ -8,17 +8,18 @@ import itertools
 import os
 import numpy as np
 
+
 def make_default_grid():
     input_size = 4 * 3
     output_size = 1
 
     grid = {
         "learning_rate": [0.01],
-        "epochs": [400, 500, 600],
-        "batch_size": [4096, 8192, 16384],
-        "val_interval": [5, 10, 15],
+        "epochs": [500],
+        "batch_size": [4096],
+        "val_interval": [10],
         "hidden_templates": [
-            [256, 256, 256],
+            [128, 128, 128],
         ],
     }
 
@@ -34,8 +35,8 @@ def make_default_grid():
             "epochs": ep,
             "random_seed": seed,
             "layers": layers,
-            "train_frac": 0.7,
-            "val_frac": 0.15,
+            "train_frac": 0.8,
+            "val_frac": 0.2,
             "shuffle": True,
             "threshold": 0.5,
             "batch_size": bs,

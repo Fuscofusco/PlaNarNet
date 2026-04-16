@@ -2,10 +2,10 @@
 
 Right now I have two starting folders: Data, and Model1. 
 
-Data is of course where the training data should be stored. There is an area for LHE files and a `get_NN_data.py` that takes the LHE files and outputs them into .csv files for the NN to take in. The data strucutre is arbitrary, but for Model1 the data is the 3-momentum of four particles plus its identifier (0 or 1 for spherical or planar) so each row of the .csv must be structured as such (i.e. 13 values per event).  
+Data is of course where the training data should be stored. There is an area for pure LHE files and TRUTH3 (root) files. There are also .py scripts for taking the LHEF's and roots and moving them to csv format for the model to use, these are of course `lhe_to_csv.py` and `truth3_to_csv.py`. For this model, the data is the 3-momentum of four particles plus its identifier (0 or 1 for spherical or planar) so each row of the .csv must be structured as such (i.e. 13 values per event).  
 
 
-### Model1
+### Model
 
 As of writing this, there is only one model, but one can of course make other more complex NNs that take in angle values and whatnot.
 

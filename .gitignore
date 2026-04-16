@@ -1,11 +1,11 @@
-Data/LHEF/DRToM
-Data/TrainingData/DRToM
+Data/LHEF
+Data/TrainingData
+Data/TRUTH3
 
-Model1/logs/
-Model1/results/_100000_Batch/
-Model1/results/_100000_NonBatch/
-Model1/test.ipynb
-Model1/configs.jsonl
+Model/logs/
+Model/results/
+Model/test.ipynb
+Model/configs.jsonl
 
 __pycache__/
 *.pyc

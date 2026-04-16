@@ -185,7 +185,8 @@ def main():
     loss_file = os.path.join(net_dir, f"loss_{job_suffix}.png")
     acc_file = os.path.join(net_dir, f"acc_{job_suffix}.png")
     counter_file = os.path.join(net_dir, f"counter_{job_suffix}.png")
-    probs_file = os.path.join(net_dir, f"probs_{job_suffix}.png")
+    probs_file_log = os.path.join(net_dir, f"probs_log_{job_suffix}.png")
+    probs_file_lin = os.path.join(net_dir, f"probs_lin_{job_suffix}.png")
     confusion_file = os.path.join(net_dir, f"confusion_{job_suffix}.png")
 
     best_epoch = train_and_val["validation"]["best_epoch"]
@@ -225,15 +226,27 @@ def main():
     plt.close()
 
     # --- Validation Probabilities ---
-    validation_probs = train_and_val["validation"]["val_probs"]
+    validation_probs_log = train_and_val["validation"]["val_probs"]
     val_labels = train_and_val["validation"]["val_labels"]
-    plt.hist(validation_probs[val_labels==0].cpu(), alpha=0.5, label="class 0")
-    plt.hist(validation_probs[val_labels==1].cpu(), alpha=0.5, label="class 1")
+    plt.hist(validation_probs_log[val_labels==0].cpu(), alpha=0.5, label="class 0")
+    plt.hist(validation_probs_log[val_labels==1].cpu(), alpha=0.5, label="class 1")
+    plt.yscale("log")
     plt.legend()
     plt.xlabel("Predicted Probability")
     plt.ylabel("Count")
     plt.title("Validation Probabilities")
-    plt.savefig(probs_file)
+    plt.savefig(probs_file_log)
+    plt.close()
+
+    validation_probs_lin = train_and_val["validation"]["val_probs"]
+    val_labels = train_and_val["validation"]["val_labels"]
+    plt.hist(validation_probs_lin[val_labels==0].cpu(), alpha=0.5, label="class 0")
+    plt.hist(validation_probs_lin[val_labels==1].cpu(), alpha=0.5, label="class 1")
+    plt.legend()
+    plt.xlabel("Predicted Probability")
+    plt.ylabel("Count")
+    plt.title("Validation Probabilities")
+    plt.savefig(probs_file_lin)
     plt.close()
 
     # --- Confusion Matrix ---
@@ -261,7 +274,8 @@ def main():
         "loss_plot": loss_file,
         "acc_plot": acc_file,
         "counter_plot": counter_file,
-        "probs_plot": probs_file,
+        "probs_plot_log": probs_file_log,
+        "probs_plot_lin": probs_file_lin,
         "confusion_plot": confusion_file
     }
 
