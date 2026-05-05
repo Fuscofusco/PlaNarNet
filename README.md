@@ -22,7 +22,7 @@ Within the results folder is a `summarize_results.py` which reads the json files
 
 CLUSTER RUNNING:
 
-- conda activate plannet  // Setup environment
+- conda activate environment
 - python3 generate_configs.py // Change generate configs and run 
 - n=$(wc -l < configs.jsonl)
 - sbatch --array=1-$n run_array.slurm

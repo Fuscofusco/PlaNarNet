@@ -39,13 +39,19 @@ def build_structure_from_layers(layers_list):
     return {k: v for k, v in zip(keys, layers_list)}
 
 
-def load_default_data(base_path):
+# def load_default_data(base_path):
+#     # replicate notebook defaults
+#     p2 = base_path + "/2to4/cm13.0/tag_2.0to3.0_100000_0.1/DR2/CoM/input.csv"
+#     p3 = base_path + "/2to4/cm13.0/tag_2.0to3.0_100000_0.1/DR3/CoM/input.csv"
+#     data_2d = np.loadtxt(p2, delimiter=",", skiprows=1)
+#     data_3d = np.loadtxt(p3, delimiter=",", skiprows=1)
+#     data = np.vstack([data_2d, data_3d])
+#     return data
+
+def load_default_data(base_path, num_events = 10, type="TRUTH3"):
     # replicate notebook defaults
-    p2 = base_path + "/2to4/cm13.0/tag_2.0to3.0_100000_0.1/DR2/CoM/input.csv"
-    p3 = base_path + "/2to4/cm13.0/tag_2.0to3.0_100000_0.1/DR3/CoM/input.csv"
-    data_2d = np.loadtxt(p2, delimiter=",", skiprows=1)
-    data_3d = np.loadtxt(p3, delimiter=",", skiprows=1)
-    data = np.vstack([data_2d, data_3d])
+    data_base = base_path + f"{type}/{num_events}_events.csv"
+    data = np.loadtxt(data_base, delimiter=",", skiprows=1)
     return data
 
 
@@ -59,6 +65,8 @@ def main():
         help="Index (0-based) into a JSON list or JSONL file. If omitted, $SLURM_ARRAY_TASK_ID-1 is used when set.",
     )
     parser.add_argument("--output-dir", default="results", help="Directory to write results")
+    parser.add_argument("--nevents", type=int, default=10, help="Number of events to use")
+    parser.add_argument("--type", default="LHEF", help="Type of data to use")
     args = parser.parse_args()
 
     if args.config_file is None and args.config_json is None:
@@ -105,7 +113,7 @@ def main():
         cfg = json.loads(args.config_json)
 
     # defaults
-    base_path = cfg.get("base_path", "/hepusers2/fuscomus/PlaNarNet/Data/TrainingData/DRToM")
+    base_path = cfg.get("base_path", "/hepusers2/fuscomus/PlaNarNet/Data/")
     learning_rate = cfg.get("learning_rate", 0.1)
     epochs = int(cfg.get("epochs", 100))
     train_frac = float(cfg.get("train_frac", 0.7))
@@ -116,7 +124,7 @@ def main():
     batch_size = cfg.get("batch_size", 1024)
     val_interval = cfg.get("val_interval", 5)
 
-    data = load_default_data(base_path)
+    data = load_default_data(base_path, num_events=args.nevents, type=args.type)
     X = data[:, :-1]
     y = data[:, -1:]
 
@@ -226,33 +234,55 @@ def main():
     plt.close()
 
     # --- Validation Probabilities ---
+    # --- log ---
     validation_probs_log = train_and_val["validation"]["val_probs"]
     val_labels = train_and_val["validation"]["val_labels"]
-    plt.hist(validation_probs_log[val_labels==0].cpu(), alpha=0.5, label="class 0")
-    plt.hist(validation_probs_log[val_labels==1].cpu(), alpha=0.5, label="class 1")
+
+    probs0 = validation_probs_log[val_labels==0].cpu()
+    probs1 = validation_probs_log[val_labels==1].cpu()
+
+    weights0 = torch.ones_like(probs0) / len(probs0)
+    weights1 = torch.ones_like(probs1) / len(probs1)
+
+    plt.hist(probs0, weights=weights0, alpha=0.5, label="class 0")
+    plt.hist(probs1, weights=weights1, alpha=0.5, label="class 1")
     plt.yscale("log")
     plt.legend()
     plt.xlabel("Predicted Probability")
-    plt.ylabel("Count")
-    plt.title("Validation Probabilities")
+    plt.ylabel("Fraction of Events")
+    plt.ylim(top=1)
+    # plt.title("Validation Probabilities")
     plt.savefig(probs_file_log)
     plt.close()
 
+    # --- lin ---
     validation_probs_lin = train_and_val["validation"]["val_probs"]
     val_labels = train_and_val["validation"]["val_labels"]
-    plt.hist(validation_probs_lin[val_labels==0].cpu(), alpha=0.5, label="class 0")
-    plt.hist(validation_probs_lin[val_labels==1].cpu(), alpha=0.5, label="class 1")
+
+    probs0 = validation_probs_lin[val_labels==0].cpu()
+    probs1 = validation_probs_lin[val_labels==1].cpu()
+
+    weights0 = torch.ones_like(probs0) / len(probs0)
+    weights1 = torch.ones_like(probs1) / len(probs1)
+    
+    plt.hist(probs0, weights=weights0, alpha=0.5, label="class 0")
+    plt.hist(probs1, weights=weights1, alpha=0.5, label="class 1")
     plt.legend()
     plt.xlabel("Predicted Probability")
-    plt.ylabel("Count")
-    plt.title("Validation Probabilities")
+    plt.ylabel("Fraction of Events")
+    plt.ylim(0, 1.0)
+    # plt.title("Validation Probabilities")
     plt.savefig(probs_file_lin)
     plt.close()
 
     # --- Confusion Matrix ---
     confusion_matrix = train_and_val["final"]["confusion_matrix"]
+
+    # Nomrlaize row wise
+    cm_normalized = confusion_matrix.astype(float) / confusion_matrix.sum(axis=1, keepdims=True)
+
     plt.figure()
-    sns.heatmap(confusion_matrix, annot=True, fmt="d")
+    sns.heatmap(cm_normalized, annot=True, fmt=".2f")
     plt.savefig(confusion_file)
     plt.close()
 
@@ -284,7 +314,6 @@ def main():
         json.dump(out, fh, indent=2)
 
     print("Wrote results to", outfile)
-
 
 if __name__ == "__main__":
     main()

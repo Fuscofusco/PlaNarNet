@@ -8,42 +8,62 @@ import glob
 # tree = file["CollectionTree"]
 # print(tree.keys()) # Inspect branches
 
-base = "/hepusers2/fuscomus/PlaNarNet/Data/TRUTH3/"
-energy_folder = "TeV13p0"
-dimension = "3D"
-process = "2to2"
+N_events = 100000
 
-# Maybe it could be good to generate randomly. Will think about later
-# random_DSID = np.random.choice([500, 589], size=1)[0]
-# random_lower = np.random
+base = "/raid/adisk06/users/fuscomus/Hadronization/TRUTH3/"
+energy_folder = "TeV13p0_22000"
+dimension = "3D"
+process = "O4"
+lower = "020"
+upper = "021"
 
 DSID = 100500
-truth3_folder = f"mc23_13p0TeV.{DSID}.STRPy8EG_STR_{dimension}_L_020_U_021.deriv.DAOD_TRUTH3"
-base_path = f"{base}{energy_folder}/{dimension}/{process}/{truth3_folder}/"
+truth3_3D_folder = f"mc23_13p0TeV.100500.STRPy8EG_STR_3D_{process}_L_{lower}_U_{upper}.deriv.DAOD_TRUTH3"
+truth3_2D_folder = f"mc23_13p0TeV.100000.STRPy8EG_STR_2D_{process}_L_{lower}_U_{upper}.deriv.DAOD_TRUTH3"
+base_3D_path = f"{base}{energy_folder}/{truth3_3D_folder}/"
+base_2D_path = f"{base}{energy_folder}/{truth3_2D_folder}/"
 
-files = [
-    base_path + "DAOD_TRUTH3.100500._01.pool.root.1",
-    # base_path + "DAOD_TRUTH3.100500._02.pool.root.1",
-    # base_path + "DAOD_TRUTH3.100500._03.pool.root.1",
+files_2D = [
+    base_2D_path + "DAOD_TRUTH3.100000._000001.pool.root.1",
+    base_2D_path + "DAOD_TRUTH3.100000._000002.pool.root.1",
+    base_2D_path + "DAOD_TRUTH3.100000._000003.pool.root.1",
+    base_2D_path + "DAOD_TRUTH3.100000._000004.pool.root.1",
+    base_2D_path + "DAOD_TRUTH3.100000._000005.pool.root.1",
+]
+
+files_3D = [
+    base_3D_path + "DAOD_TRUTH3.100500._000001.pool.root.1",
+    base_3D_path + "DAOD_TRUTH3.100500._000002.pool.root.1",
+    base_3D_path + "DAOD_TRUTH3.100500._000003.pool.root.1",
+    base_3D_path + "DAOD_TRUTH3.100500._000004.pool.root.1",
+    base_3D_path + "DAOD_TRUTH3.100500._000005.pool.root.1",
 ]
 
 tree_name = "CollectionTree"
 
-arrays = uproot.concatenate(
-    [f + ":" + tree_name for f in files],
-    [
-        "AntiKt4TruthDressedWZJetsAux.pt",
-        "AntiKt4TruthDressedWZJetsAux.eta",
-        "AntiKt4TruthDressedWZJetsAux.phi",
-        "AntiKt4TruthDressedWZJetsAux.m",
-    ],
+branches = [
+    "AntiKt4TruthDressedWZJetsAux.pt",
+    "AntiKt4TruthDressedWZJetsAux.eta",
+    "AntiKt4TruthDressedWZJetsAux.phi",
+    "AntiKt4TruthDressedWZJetsAux.m",
+]
+
+arrays_2D = uproot.concatenate(
+    [f + ":" + tree_name for f in files_2D],
+    branches,
     library="np"
 )  
 
-pt  = arrays["AntiKt4TruthDressedWZJetsAux.pt"]
-eta = arrays["AntiKt4TruthDressedWZJetsAux.eta"]
-phi = arrays["AntiKt4TruthDressedWZJetsAux.phi"]
-m   = arrays["AntiKt4TruthDressedWZJetsAux.m"]
+arrays_3D = uproot.concatenate(
+    [f + ":" + tree_name for f in files_3D],
+    branches,
+    library="np"
+)  
+
+# pt  = arrays["AntiKt4TruthDressedWZJetsAux.pt"]
+# eta = arrays["AntiKt4TruthDressedWZJetsAux.eta"]
+# phi = arrays["AntiKt4TruthDressedWZJetsAux.phi"]
+# m   = arrays["AntiKt4TruthDressedWZJetsAux.m"]
 
 
 def truth3_to_cartesian(pt, eta, phi, mass):
@@ -129,10 +149,40 @@ def get_leading_jets(pt, eta, phi, mass, n_jets=4):
 
     return np.array(features_lab), np.array(features_com)
 
-features_lab, features_com = get_leading_jets(pt, eta, phi, m)
+# ============
+# 2D Events 
+# ============
+
+pt_2D  = arrays_2D["AntiKt4TruthDressedWZJetsAux.pt"][:N_events]
+eta_2D = arrays_2D["AntiKt4TruthDressedWZJetsAux.eta"][:N_events]
+phi_2D = arrays_2D["AntiKt4TruthDressedWZJetsAux.phi"][:N_events]
+m_2D   = arrays_2D["AntiKt4TruthDressedWZJetsAux.m"][:N_events]
+
+features_lab_2D, features_com_2D = get_leading_jets(pt_2D, eta_2D, phi_2D, m_2D)
 
 # Doesn't matter if flaot or int, needs to be float for BCEWithLogitsLoss anyways
-labels = np.zeros(len(features_com))  
+labels_2D = np.ones(len(features_com_2D))  
+
+# ============
+# 3D Events 
+# ============
+
+pt_3D  = arrays_3D["AntiKt4TruthDressedWZJetsAux.pt"][:N_events]
+eta_3D = arrays_3D["AntiKt4TruthDressedWZJetsAux.eta"][:N_events]
+phi_3D = arrays_3D["AntiKt4TruthDressedWZJetsAux.phi"][:N_events]
+m_3D   = arrays_3D["AntiKt4TruthDressedWZJetsAux.m"][:N_events]
+
+features_lab_3D, features_com_3D = get_leading_jets(pt_3D, eta_3D, phi_3D, m_3D)
+
+# Doesn't matter if flaot or int, needs to be float for BCEWithLogitsLoss anyways
+labels_3D = np.zeros(len(features_com_3D))  
+
+# ============
+# Combine 
+# ============
+
+features_all = np.vstack((features_com_2D, features_com_3D))
+labels_all = np.hstack((labels_2D, labels_3D))
 
 columns = [
     "px1", "py1", "pz1",
@@ -142,10 +192,15 @@ columns = [
     "label"
 ]
 
-data = np.hstack((features_com, labels.reshape(-1, 1)))
+data = np.hstack((features_all, labels_all.reshape(-1, 1)))
 
-output_folder = f"/hepusers2/fuscomus/PlaNarNet/Data/TrainingData/TRUTH3/{energy_folder}/{dimension}/{process}/"
+output_folder = f"/hepusers2/fuscomus/PlaNarNet/Data/TRUTH3/"
 os.makedirs(output_folder, exist_ok=True)
 
 df = pd.DataFrame(data, columns=columns)
-df.to_csv(f"{output_folder}/truth3_test.csv", index=False)
+df.to_csv(f"{output_folder}/{N_events}_events.csv", index=False)
+
+# print(df.head())
+print(f"\nSaved {len(df)} total events")
+print(f"2D events: {len(labels_2D)}")
+print(f"3D events: {len(labels_3D)}")

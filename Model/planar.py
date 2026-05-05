@@ -142,7 +142,7 @@ class PlanarSphericalNN(nn.Module):
         counter_store = []
 
         for epoch in range(self.epochs):
-            print(f"Epoch {epoch+1}/{self.epochs}")
+            # print(f"Epoch {epoch+1}/{self.epochs}")
             self.train()
             epoch_loss = 0
             correct = 0
@@ -170,7 +170,7 @@ class PlanarSphericalNN(nn.Module):
 
             # --- Validation every val_interval epochs ---
             if (epoch % self.val_interval == 0) and (self.X_val is not None):
-                print(f"  Validation at epoch {epoch+1}:")
+                print(f"  At epoch {epoch+1}", flush=True) # The flush (supposedely) forces the print immediately in the logs
                 self.eval()
                 val_loss_total, val_correct, val_total = 0, 0, 0
                 all_val_probs = []

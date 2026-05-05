@@ -21,11 +21,12 @@ def make_default_grid():
         "hidden_templates": [
             [128, 128, 128],
         ],
+        "training_fraction": [0.8,0.9,0.95],
     }
 
     configs = []
-    for lr, ep, bs, vi, hid in itertools.product(
-        grid["learning_rate"], grid["epochs"], grid["batch_size"], grid["val_interval"], grid["hidden_templates"]
+    for lr, ep, bs, vi, hid, train_frac in itertools.product(
+        grid["learning_rate"], grid["epochs"], grid["batch_size"], grid["val_interval"], grid["hidden_templates"], grid["training_fraction"]
     ):
         # generate a fresh random seed for each config
         seed = int(np.random.randint(0, 100))
@@ -35,8 +36,8 @@ def make_default_grid():
             "epochs": ep,
             "random_seed": seed,
             "layers": layers,
-            "train_frac": 0.8,
-            "val_frac": 0.2,
+            "train_frac": train_frac,
+            "val_frac": 1 - train_frac,
             "shuffle": True,
             "threshold": 0.5,
             "batch_size": bs,
