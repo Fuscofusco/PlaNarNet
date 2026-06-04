@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH --job-name=PNN_T3
-#SBATCH --output=logs/TRUTH3/job_%A_%a.out
-#SBATCH --error=logs/TRUTH3/job_%A_%a.err
+#SBATCH --job-name=PNN
+#SBATCH --output=logs/test/job_%A_%a.out
+#SBATCH --error=logs/test/job_%A_%a.err
 
 
 # #SBATCH --nodelist=thuner-gw32 # Specify the node to run on
@@ -22,7 +22,7 @@ fi
 python3 train.py \
   --config-file "$CONFIGS_FILE" \
   --output-dir results/TRUTH3/test \
-  --name 10_Cartesian_Three_True \
+  --name 100000_NormThreeMom_pTcuts \
   --type TRUTH3
 
 echo "Task ${SLURM_ARRAY_TASK_ID} finished"

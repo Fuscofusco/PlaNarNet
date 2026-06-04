@@ -11,6 +11,9 @@ N_events = 100000
 energy_folder = "TeV13p0_22000"
 process = "O4"
 
+feed_type = "NormThreeMom"  # Options: "NormThreeMom", "FourMom", "NormThreeEfrac", "CylThreeMom"
+cut = True  
+
 truth3_base = "/raid/adisk06/users/fuscomus/Hadronization/TRUTH3/"
 xsec_base = "/raid/adisk06/users/fuscomus/Hadronization/CrossSections/"
 
@@ -21,9 +24,7 @@ branches = [
     "AntiKt4TruthDressedWZJetsAux.phi",
     "AntiKt4TruthDressedWZJetsAux.m",
 ]
-
-feed_type = "Cartesian_Three" 
-cut = True       
+     
 n_blocks = 90
 
 # =====================
@@ -110,20 +111,20 @@ def process_single_event(pt, eta, phi, mass, feed_type, cuts):
     event_com = []
 
     for j in range(4):
-        if feed_type == "Cartesian_Three":
+        if feed_type == "NormThreeMom":
             px_com, py_com, pz_com, _ = boosted[j]
             norm = np.sqrt(px_com**2 + py_com**2 + pz_com**2)
             if norm > 0:
                 px_com /= norm; py_com /= norm; pz_com /= norm
             event_com.extend([px_com, py_com, pz_com])
-        elif feed_type == "Cartesian_Four":
+        elif feed_type == "FourMom":
             event_com.extend(boosted[j])
-        elif feed_type == "Cartesian_Weird":
+        elif feed_type == "NormThreeEfrac":
             px_com, py_com, pz_com, E_com = boosted[j]
             norm = np.sqrt(px_com**2 + py_com**2 + pz_com**2)
             px_hat, py_hat, pz_hat = (px_com/norm, py_com/norm, pz_com/norm) if norm > 0 else (0,0,0)
             event_com.extend([px_hat, py_hat, pz_hat, E_com / total_E if total_E > 0 else 0])
-        elif feed_type == "Cylindrical":
+        elif feed_type == "CylThreeMom":
             px_com, py_com, pz_com, _ = boosted[j]
             pt_com = np.sqrt(px_com**2 + py_com**2)
             eta_com = np.arcsinh(pz_com / pt_com) if pt_com > 0 else 0
@@ -203,13 +204,13 @@ dsids_all = np.hstack((dsids_2D, dsids_3D))  # <-- Combine DSIDs
 assert features_all.shape[0] == labels_all.shape[0] == weights_all.shape[0] == dsids_all.shape[0], "Shape mismatch!"
 
 # Setup base columns
-if feed_type == "Cartesian_Three":
+if feed_type == "NormThreeMom":
     columns = ["px_hat1", "py_hat1", "pz_hat1", "px_hat2", "py_hat2", "pz_hat2", "px_hat3", "py_hat3", "pz_hat3", "px_hat4", "py_hat4", "pz_hat4"]
-elif feed_type == "Cartesian_Four":
+elif feed_type == "FourMom":
     columns = ["Px1", "Py1", "Pz1", "E1", "Px2", "Py2", "Pz2", "E2", "Px3", "Py3", "Pz3", "E3", "Px4", "Py4", "Pz4", "E4"]
-elif feed_type == "Cartesian_Weird":
+elif feed_type == "NormThreeEfrac":
     columns = ["px_hat1", "py_hat1", "pz_hat1", "fE1", "px_hat2", "py_hat2", "pz_hat2", "fE2", "px_hat3", "py_hat3", "pz_hat3", "fE3", "px_hat4", "py_hat4", "pz_hat4", "fE4"]
-elif feed_type == "Cylindrical":
+elif feed_type == "CylThreeMom":
     columns = ["pt1", "eta1", "phi1", "pt2", "eta2", "phi2", "pt3", "eta3", "phi3", "pt4", "eta4", "phi4"]
 
 # Append metadata columns cleanly and stack all variables into the final array matrix
@@ -228,4 +229,7 @@ df = pd.DataFrame(data, columns=columns)
 df["label"] = df["label"].astype(int)
 # df["dsid"] = df["dsid"].astype(int)
 
-df.to_csv(f"{output_folder}/{N_events}_{feed_type}_{cut}_weight.csv", index=False)
+if cut: 
+    df.to_csv(f"{output_folder}/{N_events}_{feed_type}_pTcuts.csv", index=False)
+else:
+    df.to_csv(f"{output_folder}/{N_events}_{feed_type}_noCuts.csv", index=False)

@@ -47,7 +47,7 @@ class PlanarSphericalNN(nn.Module):
         # === Training components ===
         self.criterion = criterion
         if self.criterion is None:
-            raise ValueError("You need to provide a valid loss function. Exmples: nn.BCEWithLogitsLoss()")
+            raise ValueError("You need to provide a valid loss function. Examples: nn.BCEWithLogitsLoss()")
         
         self.optimizer_class = optimizer_class
         self.lr = learn_rate
@@ -122,6 +122,20 @@ class PlanarSphericalNN(nn.Module):
                 shuffle=True
             )
 
+        # Create DataLoaders for batching
+        if self.use_weights:
+            self.val_loader = DataLoader(
+                TensorDataset(self.X_val, self.y_val, self.w_val),
+                batch_size=self.batch_size,
+                shuffle=False
+            ) if self.X_val is not None else None
+        else:
+            self.val_loader = DataLoader(
+                TensorDataset(self.X_val, self.y_val),
+                batch_size=self.batch_size,
+                shuffle=False
+            ) if self.X_val is not None else None
+
     # ===========================
     # Forward pass
     # ===========================
@@ -159,20 +173,28 @@ class PlanarSphericalNN(nn.Module):
 
             # --- Mini-batch training ---
             for batch in self.train_loader:
+                # 1. Unpack the batch first
                 if self.use_weights:
                     X_batch, y_batch, w_batch = batch
+                    w_batch = w_batch.to(self.device)
                 else:
                     X_batch, y_batch = batch
 
+                # 2. Now it's safe to move features and labels to the device
+                X_batch = X_batch.to(self.device)
+                y_batch = y_batch.to(self.device)
+
                 self.optimizer.zero_grad()
                 logits = self(X_batch)
+                
+                # 3. Compute weighted vs unweighted loss
                 if self.use_weights:
-                    X_batch, y_batch, w_batch = X_batch.to(self.device), y_batch.to(self.device), w_batch.to(self.device)
-
+                    # Note: Requires criterion=nn.BCEWithLogitsLoss(reduction="none")
                     loss = self.criterion(logits, y_batch)
                     loss = (loss.squeeze() * w_batch.squeeze()).mean()
                 else:
                     loss = self.criterion(logits, y_batch)
+                    
                 loss.backward()
                 self.optimizer.step()
 
@@ -187,18 +209,33 @@ class PlanarSphericalNN(nn.Module):
             train_acc = correct / total
             train_losses.append(train_loss)
             train_accs.append(train_acc)
-            # print(preds.shape, y_batch.shape)
 
             # --- Validation every val_interval epochs ---
             if (epoch % self.val_interval == 0) and (self.X_val is not None):
-                print(f"  At epoch {epoch+1}", flush=True) # The flush (supposedely) forces the print immediately in the logs
+                print(f"  At epoch {epoch+1}", flush=True) 
                 self.eval()
                 val_loss_total, val_correct, val_total = 0, 0, 0
                 all_val_probs = []
                 with torch.no_grad():
-                    for X_batch, y_batch in self.val_loader:
+                    for batch in self.val_loader:
+                        # Fixed unpacking bug for validation here too
+                        if self.use_weights:
+                            X_batch, y_batch, w_batch = batch
+                            w_batch = w_batch.to(self.device)
+                        else:
+                            X_batch, y_batch = batch
+                        
+                        X_batch = X_batch.to(self.device)
+                        y_batch = y_batch.to(self.device)
+                        
                         logits = self(X_batch)
-                        loss = self.criterion(logits, y_batch)
+                        
+                        if self.use_weights:
+                            loss = self.criterion(logits, y_batch)
+                            loss = (loss.squeeze() * w_batch.squeeze()).mean()
+                        else:
+                            loss = self.criterion(logits, y_batch)
+                            
                         val_loss_total += loss.item() * X_batch.size(0)
 
                         probs = torch.sigmoid(logits)

@@ -51,7 +51,7 @@ def build_structure_from_layers(layers_list):
 def load_default_data(base_path, name="10_events", type="TRUTH3"):
     # replicate notebook defaults
     data_base = base_path + f"{type}/{name}.csv"
-    data = np.loadtxt(data_base, delimiter=",", skiprows=1)
+    data = np.loadtxt(data_base, delimiter=",", skiprows=1) 
     return data
 
 
@@ -65,7 +65,7 @@ def main():
         help="Index (0-based) into a JSON list or JSONL file. If omitted, $SLURM_ARRAY_TASK_ID-1 is used when set.",
     )
     parser.add_argument("--output-dir", default="results", help="Directory to write results")
-    parser.add_argument("--nevents", default="10_events", help="Number of events to use")
+    parser.add_argument("--name", default="10_events", help="Number of events to use")
     parser.add_argument("--type", default="LHEF", help="Type of data to use")
     args = parser.parse_args()
 
@@ -125,9 +125,19 @@ def main():
     val_interval = cfg.get("val_interval", 5)
 
     data = load_default_data(base_path, name=args.name, type=args.type)
-    X = data[:, :-2]
-    y = data[:, -2:-1]
-    w = data[:, -1:] # Added weight as the last entry 
+    use_weights = cfg.get("use_weights", False)
+
+    # === Data Splitting ===
+    if use_weights:
+        # last column = weights, second-to-last = labels
+        X = data[:, :-2]
+        y = data[:, -2:-1]
+        w = data[:, -1:]
+    else:
+        # no weights → drop the weight column, but keep X and y boundaries identical!
+        X = data[:, :-2]
+        y = data[:, -2:-1]
+        w = np.ones((len(data), 1), dtype=np.float32)
 
     X_tensor = torch.tensor(X, dtype=torch.float32)
     y_tensor = torch.tensor(y, dtype=torch.float32)
@@ -145,7 +155,7 @@ def main():
     # instantiate model
     model = PlanarSphericalNN(
         structure=structure,
-        criterion=nn.BCEWithLogitsLoss(),
+        criterion=nn.BCEWithLogitsLoss(reduction="none"),
         optimizer_class=optim.Adam,
         learn_rate=learning_rate,
         X_tensor=X_tensor,
