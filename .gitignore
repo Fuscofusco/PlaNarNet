@@ -1,5 +1,6 @@
-Data/LHEF
-Data/TRUTH3
+Data/LHEF/
+Data/TRUTH3/
+Data/t3_old.py
 
 Model/logs/
 Model/results/

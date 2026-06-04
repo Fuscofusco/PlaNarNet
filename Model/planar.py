@@ -24,7 +24,7 @@ def make_MLP(structure):
 
 def apply_ReLU(layers):
     for i in range(len(layers)-1): # Leave out the output layer
-        layers[i] = nn.Sequential(layers[i], nn.ReLU())
+        layers[i] = nn.Sequential(layers[i], nn.ReLU(), nn.Dropout(0.2)) # Dropout is new addition. Hides some nodes in training process for better generalization
     # print(layers)
     return layers
 
@@ -34,7 +34,7 @@ class PlanarSphericalNN(nn.Module):
     Label: 0=spherical, 1=planar
     """
     # Retrieve all components for the NN 
-    def __init__(self, structure, criterion, optimizer_class, learn_rate, X_tensor, y_tensor, 
+    def __init__(self, structure, criterion, optimizer_class, learn_rate, X_tensor, y_tensor, w_tensor=None,
                  epochs=10000, train_frac=0.7, val_frac=0.15, shuffle=True, random_seed=None,
                  threshold=0.5, batch_size=1024, val_interval=1, device=None):
         super().__init__()
@@ -62,6 +62,7 @@ class PlanarSphericalNN(nn.Module):
         self.batch_size = batch_size
         self.val_interval = val_interval
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.use_weights = w_tensor is not None
         
         if X_tensor is None or y_tensor is None:
             raise ValueError("Data (X_tensor, y_tensor) must be provided to the model.")  
@@ -71,6 +72,9 @@ class PlanarSphericalNN(nn.Module):
             X_tensor = torch.tensor(X_tensor, dtype=torch.float32)
         if not isinstance(y_tensor, torch.Tensor):
             y_tensor = torch.tensor(y_tensor, dtype=torch.float32)
+
+        if w_tensor is not None and not isinstance(w_tensor, torch.Tensor):
+            w_tensor = torch.tensor(w_tensor, dtype=torch.float32)
 
         if X_tensor.shape[0] != y_tensor.shape[0]:
             raise ValueError("Number of samples in X_tensor and y_tensor must be the same.")
@@ -93,6 +97,10 @@ class PlanarSphericalNN(nn.Module):
         self.X_test = X_tensor[indices[n_train+n_val:]] if n_test > 0 else None
         self.y_test = y_tensor[indices[n_train+n_val:]] if n_test > 0 else None
 
+        self.w_train = w_tensor[indices[:n_train]] if self.use_weights else None
+        self.w_val   = w_tensor[indices[n_train:n_train+n_val]] if self.use_weights else None
+        self.w_test  = w_tensor[indices[n_train+n_val:]] if self.use_weights else None
+
         # Move data to device
         self.X_train, self.y_train = self.X_train.to(self.device), self.y_train.to(self.device)
         if self.X_val is not None:
@@ -101,16 +109,17 @@ class PlanarSphericalNN(nn.Module):
             self.X_test, self.y_test = self.X_test.to(self.device), self.y_test.to(self.device)
 
         # Create DataLoaders for batching
-        self.train_loader = torch.utils.data.DataLoader(
-            torch.utils.data.TensorDataset(self.X_train, self.y_train),
-            batch_size=self.batch_size,
-            shuffle=True
-        )
-        if self.X_val is not None:
-            self.val_loader = torch.utils.data.DataLoader(
-                torch.utils.data.TensorDataset(self.X_val, self.y_val),
+        if self.use_weights:
+            self.train_loader = DataLoader(
+                TensorDataset(self.X_train, self.y_train, self.w_train),
                 batch_size=self.batch_size,
-                shuffle=False
+                shuffle=True
+            )
+        else:
+            self.train_loader = DataLoader(
+                TensorDataset(self.X_train, self.y_train),
+                batch_size=self.batch_size,
+                shuffle=True
             )
 
     # ===========================
@@ -149,10 +158,21 @@ class PlanarSphericalNN(nn.Module):
             total = 0
 
             # --- Mini-batch training ---
-            for X_batch, y_batch in self.train_loader:
+            for batch in self.train_loader:
+                if self.use_weights:
+                    X_batch, y_batch, w_batch = batch
+                else:
+                    X_batch, y_batch = batch
+
                 self.optimizer.zero_grad()
                 logits = self(X_batch)
-                loss = self.criterion(logits, y_batch)
+                if self.use_weights:
+                    X_batch, y_batch, w_batch = X_batch.to(self.device), y_batch.to(self.device), w_batch.to(self.device)
+
+                    loss = self.criterion(logits, y_batch)
+                    loss = (loss.squeeze() * w_batch.squeeze()).mean()
+                else:
+                    loss = self.criterion(logits, y_batch)
                 loss.backward()
                 self.optimizer.step()
 
@@ -167,6 +187,7 @@ class PlanarSphericalNN(nn.Module):
             train_acc = correct / total
             train_losses.append(train_loss)
             train_accs.append(train_acc)
+            # print(preds.shape, y_batch.shape)
 
             # --- Validation every val_interval epochs ---
             if (epoch % self.val_interval == 0) and (self.X_val is not None):

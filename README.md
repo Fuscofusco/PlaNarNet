@@ -26,6 +26,4 @@ CLUSTER RUNNING:
 - python3 generate_configs.py // Change generate configs and run 
 - n=$(wc -l < configs.jsonl)
 - sbatch --array=1-$n run_array.slurm
-- squeue -n PNN
-
 

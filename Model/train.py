@@ -48,9 +48,9 @@ def build_structure_from_layers(layers_list):
 #     data = np.vstack([data_2d, data_3d])
 #     return data
 
-def load_default_data(base_path, num_events = 10, type="TRUTH3"):
+def load_default_data(base_path, name="10_events", type="TRUTH3"):
     # replicate notebook defaults
-    data_base = base_path + f"{type}/{num_events}_events.csv"
+    data_base = base_path + f"{type}/{name}.csv"
     data = np.loadtxt(data_base, delimiter=",", skiprows=1)
     return data
 
@@ -65,7 +65,7 @@ def main():
         help="Index (0-based) into a JSON list or JSONL file. If omitted, $SLURM_ARRAY_TASK_ID-1 is used when set.",
     )
     parser.add_argument("--output-dir", default="results", help="Directory to write results")
-    parser.add_argument("--nevents", type=int, default=10, help="Number of events to use")
+    parser.add_argument("--nevents", default="10_events", help="Number of events to use")
     parser.add_argument("--type", default="LHEF", help="Type of data to use")
     args = parser.parse_args()
 
@@ -124,12 +124,14 @@ def main():
     batch_size = cfg.get("batch_size", 1024)
     val_interval = cfg.get("val_interval", 5)
 
-    data = load_default_data(base_path, num_events=args.nevents, type=args.type)
-    X = data[:, :-1]
-    y = data[:, -1:]
+    data = load_default_data(base_path, name=args.name, type=args.type)
+    X = data[:, :-2]
+    y = data[:, -2:-1]
+    w = data[:, -1:] # Added weight as the last entry 
 
     X_tensor = torch.tensor(X, dtype=torch.float32)
     y_tensor = torch.tensor(y, dtype=torch.float32)
+    w_tensor = torch.tensor(w, dtype=torch.float32)
 
     # Build structure
     if "mlp_structure" in cfg:
@@ -148,6 +150,7 @@ def main():
         learn_rate=learning_rate,
         X_tensor=X_tensor,
         y_tensor=y_tensor,
+        w_tensor=w_tensor,
         epochs=epochs,
         train_frac=train_frac,
         val_frac=val_frac,
@@ -292,15 +295,14 @@ def main():
     with open(cfg_copy_file, "w") as fh:
         json.dump(cfg, fh, indent=2)
 
-
     out = {
         "best_epoch": train_and_val["validation"]["best_epoch"], 
-        "best_val_loss": train_and_val["validation"]["best_val_loss"],
-        "best_val_acc": train_and_val["validation"]["best_val_acc"],
-        "best_train_acc": train_and_val["training"]["train_acc"],
-        "auc": train_and_val["final"]["auc"],
+        "best_val_loss": float(f'{train_and_val["validation"]["best_val_loss"]:.3f}'),
+        "best_val_acc": float(f'{train_and_val["validation"]["best_val_acc"]:.3f}'),
+        "best_train_acc": float(f'{train_and_val["training"]["train_acc"]:.3f}'),
+        "auc": float(f'{train_and_val["final"]["auc"]:.3f}'),
         "runtime": elapsed_hms,   
-        "runtime_seconds": elapsed_time,  
+        "runtime_seconds": float(f"{elapsed_time:.3f}"),
         "loss_plot": loss_file,
         "acc_plot": acc_file,
         "counter_plot": counter_file,

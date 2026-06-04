@@ -14,14 +14,18 @@ def make_default_grid():
     output_size = 1
 
     grid = {
-        "learning_rate": [0.01],
+        "learning_rate": [0.001],
         "epochs": [500],
-        "batch_size": [4096],
+        "batch_size": [512],
         "val_interval": [10],
         "hidden_templates": [
-            [128, 128, 128],
+            [32, 64, 32],
+            [64, 128, 64],
+            [128, 256, 128],
+            [64, 128, 128, 64],
+            [32, 64, 128, 64, 32],
         ],
-        "training_fraction": [0.8,0.9,0.95],
+        "training_fraction": [0.8],
     }
 
     configs = []
