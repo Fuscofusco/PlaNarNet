@@ -7,12 +7,13 @@ import re
 # =======================
 # Data Classification
 # =======================
-N_events = 100000
+N_events = 1000000
 energy_folder = "TeV13p0_22000"
 process = "O4"
 
 feed_type = "NormThreeMom"  # Options: "NormThreeMom", "FourMom", "NormThreeEfrac", "CylThreeMom"
 cut = True  
+cut1, cut2, cut3, cut4 = 480, 20, 20, 20
 
 truth3_base = "/raid/adisk06/users/fuscomus/Hadronization/TRUTH3/"
 xsec_base = "/raid/adisk06/users/fuscomus/Hadronization/CrossSections/"
@@ -89,17 +90,17 @@ def boost_to_com(px, py, pz, E):
         boosted.append((p_prime[0], p_prime[1], p_prime[2], E_prime))
     return boosted
 
-def process_single_event(pt, eta, phi, mass, feed_type, cuts):
+def process_single_event(pt, eta, phi, mass, feed_type, cuts, cut1=0, cut2=0, cut3=0, cut4=0):
     """Processes a single event. Returns the feature vector if it passes cuts, else None."""
     jets = sorted(list(zip(pt, eta, phi, mass)), key=lambda x: x[0], reverse=True)[:4]
     if len(jets) < 4:
         return None
 
     if cuts:
-        if jets[0][0] < 480e3 or abs(jets[0][1]) > 2.5: return None
-        if jets[1][0] < 260e3 or abs(jets[1][1]) > 2.5: return None
-        if jets[2][0] < 260e3 or abs(jets[2][1]) > 2.5: return None
-        if jets[3][0] < 260e3 or abs(jets[3][1]) > 2.5: return None
+        if jets[0][0] < cut1 or abs(jets[0][1]) > 2.5: return None
+        if jets[1][0] < cut2 or abs(jets[1][1]) > 2.5: return None
+        if jets[2][0] < cut3 or abs(jets[2][1]) > 2.5: return None
+        if jets[3][0] < cut4 or abs(jets[3][1]) > 2.5: return None
 
     px_lab, py_lab, pz_lab, E_lab = [], [], [], []
     for pt_j, eta_j, phi_j, mass_j in jets:
@@ -136,7 +137,7 @@ def process_single_event(pt, eta, phi, mass, feed_type, cuts):
 # ==========================================
 # Dynamic On-Demand Event Extraction Loop
 # ==========================================
-def gather_events(is_2D, target_count):
+def gather_events(is_2D, target_count, cut, cut1=0, cut2=0, cut3=0, cut4=0):
     features, weights, dsids = [], [], []  
     dsid_base = 100000 if is_2D else 100500
     label_str = "2D" if is_2D else "3D"
@@ -171,7 +172,7 @@ def gather_events(is_2D, target_count):
                     if len(features) >= target_count:
                         break
                         
-                    feat = process_single_event(pt_arr[ev], eta_arr[ev], phi_arr[ev], m_arr[ev], feed_type, cut)
+                    feat = process_single_event(pt_arr[ev], eta_arr[ev], phi_arr[ev], m_arr[ev], feed_type, cut, cut1, cut2, cut3, cut4)
                     if feat is not None:
                         features.append(feat)
                         xsec = get_xsec_lazy(dsid, is_2D, lower, upper)
@@ -183,12 +184,14 @@ def gather_events(is_2D, target_count):
     return np.array(features), np.array(weights), np.array(dsids)  # <-- Return dsids
 
 print("Extracting 2D events...")
-features_2D, weights_2D, dsids_2D = gather_events(is_2D=True, target_count=N_events)
+features_2D, weights_2D, dsids_2D = gather_events(is_2D=True, target_count=N_events, cut=cut, cut1=cut1, cut2=cut2, cut3=cut3, cut4=cut4)
 labels_2D = np.ones(features_2D.shape[0])
+print(f"Found {features_2D.shape[0]} 2D events (requested {N_events})")
 
 print("Extracting 3D events...")
-features_3D, weights_3D, dsids_3D = gather_events(is_2D=False, target_count=N_events)
+features_3D, weights_3D, dsids_3D = gather_events(is_2D=False, target_count=N_events, cut=cut, cut1=cut1, cut2=cut2, cut3=cut3, cut4=cut4)
 labels_3D = np.zeros(features_3D.shape[0])
+print(f"Found {features_3D.shape[0]} 3D events (requested {N_events})")
 
 print ("Done Extracting")
 
@@ -230,6 +233,6 @@ df["label"] = df["label"].astype(int)
 # df["dsid"] = df["dsid"].astype(int)
 
 if cut: 
-    df.to_csv(f"{output_folder}/{N_events}_{feed_type}_pTcuts.csv", index=False)
+    df.to_csv(f"{output_folder}/{N_events}_{feed_type}_{cut1}_{cut2}_{cut3}_{cut4}.csv", index=False)
 else:
     df.to_csv(f"{output_folder}/{N_events}_{feed_type}_noCuts.csv", index=False)

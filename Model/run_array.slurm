@@ -3,7 +3,6 @@
 #SBATCH --output=logs/test/job_%A_%a.out
 #SBATCH --error=logs/test/job_%A_%a.err
 
-
 # #SBATCH --nodelist=thuner-gw32 # Specify the node to run on
 # #SBATCH --exclude=thuner-gw48
 
@@ -21,8 +20,8 @@ fi
 # train.py will use SLURM_ARRAY_TASK_ID (1-based -> converted to 0-based)
 python3 train.py \
   --config-file "$CONFIGS_FILE" \
-  --output-dir results/TRUTH3/test \
-  --name 100000_NormThreeMom_pTcuts \
+  --output-dir results/TRUTH3/test/1mil \
+  --name 1000000_NormThreeMom_pTcuts \
   --type TRUTH3
 
 echo "Task ${SLURM_ARRAY_TASK_ID} finished"

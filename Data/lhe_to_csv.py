@@ -7,11 +7,9 @@ from typing import List, Dict
 # Usage: python3 lhe_to_csv.py
 
 # The DRToM does not output .events anymore, just .tar.gz's so this would need to change to read those
-# but I am lazy so am pulling from old .events in the Hadronization area
 
 INPUT_BASE = "/raid/adisk06/users/fuscomus/Hadronization/LHEF/TeV13p0_22000"
 OUTPUT_BASE = "/hepusers2/fuscomus/PlaNarNet/Data/LHEF"
-
 
 def parse_event_particles(lines_iter):
     """
