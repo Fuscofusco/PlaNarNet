@@ -10,12 +10,12 @@ import numpy as np
 
 
 def make_default_grid():
-    input_size = 4 * 3 # What momentum input 
+    input_size = 4 * 4 # What momentum input 
     output_size = 1
 
     grid = {
         "learning_rate": [0.001],
-        "epochs": [500],
+        "epochs": [1000],
         "batch_size": [512],
         "val_interval": [10],
         "hidden_templates": [
@@ -42,7 +42,7 @@ def make_default_grid():
             "threshold": 0.5,
             "batch_size": bs,
             "val_interval": vi,
-            "use_weights": True,
+            "use_weights": False,
         }
         configs.append(cfg)
     return configs
